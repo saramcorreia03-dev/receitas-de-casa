@@ -201,6 +201,8 @@ nav button,#aviso{font-size:max(15px,calc(18px*min(var(--z,1),1.06)))}
 .prep{display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;background:var(--salvia);border:0;padding:12px 16px}.prep span{font-weight:400}.prep b{display:block}.prep .ic{width:28px;height:28px;flex:none}
 .lote{background:var(--cinza);border-radius:22px;padding:6px 6px 12px;margin:12px 0}.lote .vaga{margin:0}.lote .abre b,.lote .abre small{display:block}.lote .abre small{color:var(--suave);font-size:.9em;font-weight:400}.lote dl{margin:4px 10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}.lote dt{font-weight:700}.lote dd{margin:0;text-align:right}
 .dicas{list-style:disc;padding-left:22px;margin:0}.dicas li{margin:0 0 8px}
+.qtd{margin:4px 0 8px}.qtd label{display:flex;align-items:center;gap:6px}.qtd input{width:76px;min-height:48px;text-align:center;font:inherit;font-weight:800;border:1.5px solid var(--linha);border-radius:14px;background:#fff;color:inherit;padding:0 4px;box-sizing:border-box}
+@media(max-width:360px){.qtd{flex-wrap:wrap}.qtd strong{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -515,7 +517,7 @@ function repoe(c){const ob=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{},li=
  const minhas=li(c.minhas).filter(r=>/^m-\d+$/.test(r?.id)).map(r=>{const v=S.minhas.find(x=>x.id===r.id),i=tx(r.txt?.i??li(r.i).map(([q,u,n])=>[q?medida(+q,tx(u,20),""):"",des(tx(n))].filter(Boolean).join(" ")).join("\n"),8000),p=tx(r.txt?.s??li(r.s).map(x=>des(tx(x,2000))).join("\n"),20000);
   return{id:r.id,t:tx(r.t)||"A minha receita",tp:["prato","sopa","manha","lanche"].includes(r.tp)?r.tp:"prato",m:+r.m||30,p:Math.min(12,Math.max(1,+r.p||4)),i:linhas(i).map(ingrediente),s:linhas(p).map(esc),n:"",foto:v?.foto||"",pags:v?.pags||[],txt:{i,s:p}}});
  const d=ob(c.def),id=x=>typeof x==="string"&&/^[a-z0-9-]+$/.test(x);
- S={...S,minhas,lista:num(c.lista,1,60),pessoas:num(c.pessoas,1,60),fav:num(c.fav,1,1),gosto:num(c.gosto,-1,1),riscados:num(c.riscados,1,1),casa:num(c.casa,1,1),aceite:num(c.aceite,1,1),emp:num(c.emp,0,1),
+ S={...S,minhas,qt:Object.fromEntries(Object.entries(ob(c.qt)).filter(([,v])=>v&&v.q>0&&v.q<1e5&&typeof v.q==="number"&&typeof v.b==="number").map(([k,v])=>[k,{q:v.q,b:v.b}])),lista:num(c.lista,1,60),pessoas:num(c.pessoas,1,60),fav:num(c.fav,1,1),gosto:num(c.gosto,-1,1),riscados:num(c.riscados,1,1),casa:num(c.casa,1,1),aceite:num(c.aceite,1,1),emp:num(c.emp,0,1),
   extra:li(c.extra).filter(x=>x?.n).map(x=>({n:tx(x.n,80),sempre:!!x.sempre,...(x.s?{s:tx(x.s,40)}:{})})),
   semana:Object.fromEntries(Object.entries(ob(c.semana)).filter(([k])=>dia.test(k)).map(([k,v])=>[k,Object.fromEntries(Object.entries(ob(v)).filter(([a,b])=>["pa","al","la","ja"].includes(a)&&id(b)))])),
   sopas:li(c.sopas).filter(x=>dia.test(x?.d)&&id(x.id)).map(({d,id})=>({d,id})),hoje:null,coz:null,visto:1,cozer:li(c.cozer).filter(x=>dia.test(x)),cd:Object.fromEntries(Object.entries(ob(c.cd)).filter(([k,v])=>/^\d{4}-\d\d-\d\d\|(al|ja)$/.test(k)&&dia.test(v))),
@@ -540,6 +542,7 @@ function definicoes(){const ev=evita();
 /* tira do plano o que deixou de servir */
 function limpaPlano(){let n=0;for(const x of Object.values(S.semana))for(const k in x){const r=acha(x[k]);if(r&&!pode(r)){delete x[k];n++}}
  const a=S.sopas.length;S.sopas=S.sopas.filter(x=>!acha(x.id)||pode(acha(x.id)));return n+a-S.sopas.length}
+addEventListener("change",e=>{const k=e.target.dataset?.qtv;if(k){const x=itens().find(y=>y.key===k),v=parseFloat(e.target.value.replace(/\s/g,"").replace(",","."));if(x&&v>0)poeQ(x,/^(g|ml)$/.test(x.u)&&v<10&&x.qb>=100?v*1000:v);else{diz("Escreva um número maior do que zero.");desenha()}}});
 addEventListener("change",e=>{if(e.target.id==="dnome"){S.def={...S.def,nome:e.target.value.trim()};grava()}});
 
 /* ideias com o que há em casa */
@@ -728,14 +731,19 @@ let aberto=null,naCaixa=false,umAum=false;
 /* tipos de produto que uma empresa pode ter para a equipa e o escritório; o que vem das receitas é sempre da casa */
 const TIPO_EMP=/(^|\s)(água|café|cápsula|chá|sumo|néctar|refrigerante|snack|bolacha|biscoito|barrita|fruta|maçã|banana|pera|laranja|tangerina|clementina|uva|papel|caneta|lápis|caderno|agrafo|envelope|pasta|post-it|tinteiro|toner|pilha|guardanapo|copo|detergente|limpeza|lixívia|lava|limpa|esfregona|esponja|sabonete|saco)/i,NAO_EMP=/dentes|pasta de|sumo de limão|lava-loiça|roupa/i;
 const daEmp=x=>usaEmp()&&(S.emp[x.id]??(!!x.extra&&TIPO_EMP.test(x.nome)&&!NAO_EMP.test(x.nome)));
-function itens(){const m=junta(),out=Object.entries(m).map(([key,x])=>{const q=x.u?x.q:Math.ceil(x.q-0.01);return{key,id:x.n,nome:nome(x.n,q,x.u),q:medida(q,x.u,x.n),s:x.s}});
+const contaB=q=>Math.round(q*100)/100;
+const qtDe=(key,b)=>{const o=S.qt?.[key];return o&&o.b===contaB(b)?o.q:null};
+/* passo dos botões − e + */
+const passoQ=(q,u)=>u==="g"||u==="ml"?q<200?25:q<1000?50:100:u==="l"||u==="kg"||u.startsWith("c.")?.5:1;
+function itens(){const m=junta(),out=Object.entries(m).map(([key,x])=>{const b=x.u?x.q:Math.ceil(x.q-0.01),mq=qtDe(key,b),q=mq??b;return{key,u:x.u,qn:q,qb:b,mudou:mq!==null,id:x.n,nome:nome(x.n,q,x.u),q:medida(q,x.u,x.n),s:x.s}});
  for(const e of S.extra){const id=e.n.toLowerCase(),tem=out.some(o=>o.id===singular(id));
-  if(!tem)out.push({key:"x|"+id,id:singular(id),nome:e.n,q:"",s:e.s||"Outras coisas",extra:1})}
+  if(!tem)out.push({key:"x|"+id,id:singular(id),nome:e.n,...(q=>({u:"",qn:q||1,qb:0,mudou:q!==null,q:q?num(q):""}))(qtDe("x|"+id,0)),s:e.s||"Outras coisas",extra:1})}
  return out.sort((a,b)=>a.nome.localeCompare(b.nome,"pt"))}
 const sempre=id=>S.extra.find(e=>e.sempre&&singular(e.n.toLowerCase())===id);
+function poeQ(x,q){S.qt??={};S.qt[x.key]={q:Math.min(99999,contaB(q)),b:contaB(x.qb)};if(!x.extra&&S.qt[x.key].q===contaB(x.qb))delete S.qt[x.key];grava();desenha()}
 function linha(x){const on=!!S.riscados[x.key],abre=aberto===x.key,sm=sempre(x.id),nm=esc(x.nome),ee=!!daEmp(x),info=[x.q,sm?"sempre":""].filter(Boolean).join(" · ");
  return`<div class="bloco"><div class="linha"><button class="item" data-risca="${esc(x.key)}" aria-pressed="${on}"><i>${on?ic("certo"):""}</i><span>${nm}${info?`<em>${info}</em>`:""}</span>${ee?'<b class="mala" role="img" aria-label="Fatura da empresa">'+ic("mala")+'</b>':""}</button><button class="peq pontos" data-abrir="${esc(x.key)}" aria-expanded="${abre}" aria-label="Mais opções para ${nm}">⋯</button></div>
- ${abre?`<div class="opcoes"><button data-sempre="${esc(x.key)}" aria-pressed="${!!sm}">Sempre na lista</button><button data-emp="${esc(x.key)}" aria-pressed="${ee}" ${usaEmp()?"":"hidden"}>${ee?"Passar para a fatura da casa":"Pôr na fatura da empresa"}</button><button data-tenho="${esc(x.key)}">Já tenho em casa</button>${x.extra?`<button data-apaga="${esc(x.key)}">Tirar da lista</button>`:S.aceite[x.key]&&!sm?`<button data-recusa="${esc(x.key)}">Tirar da lista</button>`:""}</div>`:""}</div>`}
+ ${abre?`<div class="pessoas qtd"><strong>Quantidade</strong><button data-qtm="${esc(x.key)}|-1" aria-label="Menos ${nm}">−</button><label><input data-qtv="${esc(x.key)}" inputmode="decimal" autocomplete="off" aria-label="Quantidade de ${nm}" value="${num(contaB(x.qn))}">${x.u?`<span>${x.u.startsWith("c.")?"colheres":x.qn>1&&!/^(g|ml|l|kg)$/.test(x.u)?plural(x.u):x.u}</span>`:""}</label><button data-qtm="${esc(x.key)}|1" aria-label="Mais ${nm}">+</button></div>${x.mudou&&!x.extra?`<p class="escond">A conta das receitas é ${medida(x.qb,x.u,x.id)}. <button class="texto" data-qtr="${esc(x.key)}">Voltar a essa</button></p>`:""}<div class="opcoes"><button data-sempre="${esc(x.key)}" aria-pressed="${!!sm}">Sempre na lista</button><button data-emp="${esc(x.key)}" aria-pressed="${ee}" ${usaEmp()?"":"hidden"}>${ee?"Passar para a fatura da casa":"Pôr na fatura da empresa"}</button><button data-tenho="${esc(x.key)}">Já tenho em casa</button>${x.extra?`<button data-apaga="${esc(x.key)}">Tirar da lista</button>`:S.aceite[x.key]&&!sm?`<button data-recusa="${esc(x.key)}">Tirar da lista</button>`:""}</div>`:""}</div>`}
 const porSeccao=(l,h)=>[...SEC,"Outras coisas"].map(s=>{const it=l.filter(x=>x.s===s);return it.length?`<${h}>${s}</${h}>`+it.map(linha).join(""):""}).join("");
 const textoLista=()=>itens().filter(x=>(x.extra||S.aceite[x.key]||sempre(x.id))&&!S.casa[x.key]&&!S.riscados[x.key]).sort((a,b)=>!!daEmp(a)-!!daEmp(b)).map(x=>"• "+x.nome+(x.q?": "+x.q:"")+(daEmp(x)?" (empresa)":"")).join("\n");
 const zap=()=>{const t=textoLista();return t?`<a class="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Lista de compras\n"+t)}">Enviar por WhatsApp</a>`:""};
@@ -824,11 +832,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(d.quer){S.quer=quer().includes(d.quer)?quer().filter(x=>x!==d.quer):[...quer(),d.quer];grava();desenha()}
  else if("auto"in d){planear=false;muda("Semana preenchida.",()=>fazSemana())}
  else if("refaz"in d){planear=false;muda("Refeições trocadas.",()=>{const v=planeadas();if(mp().on){for(const x of vagasPrep())if(S.semana[x.d])delete S.semana[x.d][x.k]}else{S.cozer=[];for(const x of dias())for(const k of refs())if(S.semana[iso(x)])delete S.semana[iso(x)][k]}fazSemana(v);const m=junta();for(const k of Object.keys(S.aceite))if(!m[k])delete S.aceite[k]})}
+ else if(d.qtm){const i=d.qtm.lastIndexOf("|"),k=d.qtm.slice(0,i),x=itens().find(y=>y.key===k);if(x){const mais=d.qtm.slice(i+1)==="1",q=contaB(x.qn),p=passoQ(mais?q:q-.01,x.u),n=mais?Math.floor(q/p+.001)*p+p:Math.ceil(q/p-.001)*p-p;poeQ(x,Math.max(p<1?p:Math.min(p,q),n))}}
+ else if(d.qtr){delete S.qt?.[d.qtr];grava();desenha()}
  else if(d.abrir){aberto=aberto===d.abrir?null:d.abrir;desenha()}
  else if(d.sempre){const x=itens().find(i=>i.key===d.sempre),v=sempre(x.id);
   muda(v?"Deixou de ser de sempre.":"Fica sempre na lista.",()=>{if(v)v.sempre=false;else{const o=S.extra.find(e=>singular(e.n.toLowerCase())===x.id);if(o)o.sempre=true;else S.extra.push({n:x.nome,s:x.s,sempre:true})}})}
  else if(d.emp){const x=itens().find(i=>i.key===d.emp);const v=daEmp(x);muda(v?"Fica na fatura da casa.":"Vai na fatura da empresa.",()=>{S.emp[x.id]=v?0:1})}
- else if(d.apaga)muda("Produto retirado.",()=>{S.extra=S.extra.filter(e=>"x|"+e.n.toLowerCase()!==d.apaga)});
+ else if(d.apaga)muda("Produto retirado.",()=>{delete S.qt?.[d.apaga];S.extra=S.extra.filter(e=>"x|"+e.n.toLowerCase()!==d.apaga)});
  else if("umaum"in d){umAum=!umAum;desenha()}
  else if(d.caixa){naCaixa=d.caixa==="1";desenha()}
  else if("copia"in d){const t=textoLista();
